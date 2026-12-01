@@ -21,4 +21,9 @@ export default defineShellConfig(3000, [
     envKey: 'VITE_CHECKOUT_REMOTE_URL',
     defaultUrl: 'http://localhost:3004/remoteEntry.js',
   },
+  {
+    name: 'flora_auth',
+    envKey: 'VITE_AUTH_REMOTE_URL',
+    defaultUrl: 'http://localhost:3005/remoteEntry.js',
+  },
 ]);

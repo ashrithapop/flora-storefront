@@ -1,4 +1,4 @@
-import type { Category, CustomerProfile, Product } from '@flora/contracts';
+import type { Category, Product } from '@flora/contracts';
 
 export const categories: Category[] = [
   {
@@ -249,11 +249,3 @@ export const products: Product[] = [
     art: { shape: 'bouquet', petal: '#f0604d', accent: '#f8c537', background: '#fde9dc' },
   },
 ];
-
-export const profile: CustomerProfile = {
-  name: 'Sample Customer',
-  email: 'customer@example.com',
-  phone: '555-0100',
-  address: { line1: '12 Garden Lane', city: 'Springfield', postcode: '12345' },
-  memberSince: '2025-03-14',
-};

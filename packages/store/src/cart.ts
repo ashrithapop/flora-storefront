@@ -1,7 +1,11 @@
 import type { CartItem, Product } from '@flora/contracts';
 import { create } from 'zustand';
-import { createJSONStorage, persist } from 'zustand/middleware';
-import { isRecord, safeStorage } from './storage.js';
+import { persist } from 'zustand/middleware';
+import { getAccountKey } from './session.js';
+import { createKeyedStorage, isRecord } from './storage.js';
+
+/** Guests have a cart too. Each account's cart key adds its user ID. */
+export const GUEST_CART_KEY = 'flora.cart';
 
 export const MIN_QUANTITY = 1;
 export const MAX_QUANTITY = 20;
@@ -60,13 +64,16 @@ export const useCartStore = create<CartState>()(
       clear: () => set({ items: [] }),
     }),
     {
-      name: 'flora.cart',
+      name: GUEST_CART_KEY,
       version: 1,
-      storage: createJSONStorage(() => safeStorage),
+      storage: createKeyedStorage<Pick<CartState, 'items'>>(
+        () => getAccountKey(GUEST_CART_KEY) ?? GUEST_CART_KEY,
+      ),
       partialize: ({ items }) => ({ items }),
+      // Never fall back to current.items: it may belong to another account.
       merge: (persisted, current) => ({
         ...current,
-        items: isRecord(persisted) ? sanitiseItems(persisted.items) : current.items,
+        items: isRecord(persisted) ? sanitiseItems(persisted.items) : [],
       }),
     },
   ),

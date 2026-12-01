@@ -1,11 +1,12 @@
 import type {
   Category,
-  CustomerProfile,
   Product,
   ProductFilters,
   ProductSort,
 } from '@flora/contracts';
-import { categories, products, profile } from './data.js';
+import { categories, products } from './data.js';
+
+export * from './auth.js';
 
 /**
  * Mock API. To connect a real backend, replace these function bodies with
@@ -47,8 +48,4 @@ export function getProduct(id: string): Promise<Product | null> {
 
 export function getCategories(): Promise<Category[]> {
   return respond(categories);
-}
-
-export function getProfile(): Promise<CustomerProfile> {
-  return respond(profile);
 }

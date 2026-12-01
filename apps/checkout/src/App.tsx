@@ -2,7 +2,7 @@ import '@flora/ui/styles.css';
 import './styles.css';
 
 import { paths } from '@flora/contracts';
-import { EmptyState, buttonClass, usePageTitle } from '@flora/ui';
+import { EmptyState, RequireLogin, buttonClass, usePageTitle } from '@flora/ui';
 import { Link, Route, Routes } from 'react-router';
 import { CartPage } from './pages/CartPage';
 import { CheckoutPage } from './pages/CheckoutPage';
@@ -23,13 +23,30 @@ function NotFound() {
   );
 }
 
-/** Mounted at /checkout/* by the shell, which also provides the router. */
+/**
+ * Mounted at /checkout/* by the shell, which also provides the router.
+ * Guests can use the cart, but must log in to check out.
+ */
 export default function App() {
   return (
     <Routes>
-      <Route index element={<CheckoutPage />} />
+      <Route
+        index
+        element={
+          <RequireLogin>
+            <CheckoutPage />
+          </RequireLogin>
+        }
+      />
       <Route path="cart" element={<CartPage />} />
-      <Route path="confirmation/:id" element={<ConfirmationPage />} />
+      <Route
+        path="confirmation/:id"
+        element={
+          <RequireLogin>
+            <ConfirmationPage />
+          </RequireLogin>
+        }
+      />
       <Route path="*" element={<NotFound />} />
     </Routes>
   );

@@ -1,8 +1,10 @@
 import { basePaths, paths } from '@flora/contracts';
+import { endSession, useSessionStore } from '@flora/store';
 import { Icon } from '@flora/ui';
 import type { IconName } from '@flora/ui';
 import { useEffect, useId, useState } from 'react';
 import { NavLink, useLocation } from 'react-router';
+import { useLoginNext } from './useLoginNext';
 
 interface NavItemProps {
   to: string;
@@ -30,6 +32,54 @@ function NavItem({ to, icon, label, end = false, onNavigate }: NavItemProps) {
       <Icon name={icon} />
       {label}
     </NavLink>
+  );
+}
+
+/** This is part of the shell, so logout works even if the Auth app is offline. */
+function AccountItems({ onNavigate }: { onNavigate?: () => void }) {
+  const isLoggedIn = useSessionStore((state) => state.user !== null);
+  const next = useLoginNext();
+
+  function handleLogout() {
+    endSession();
+    // The Log out button is about to disappear. In the mobile menu, closing it
+    // restores focus. Otherwise, move focus to the page.
+    if (onNavigate) onNavigate();
+    else document.getElementById('main')?.focus({ preventScroll: true });
+  }
+
+  return (
+    <ul
+      aria-label="Account"
+      className="shell:mt-4 shell:flex shell:flex-col shell:gap-1 shell:border-t shell:border-sand shell:pt-4"
+    >
+      {isLoggedIn ? (
+        <li className="shell:flex">
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="shell:flex shell:min-h-11 shell:flex-1 shell:items-center shell:gap-3 shell:rounded-full shell:px-4 shell:transition-colors shell:hover:bg-leaf-100"
+          >
+            <Icon name="logout" />
+            Log out
+          </button>
+        </li>
+      ) : (
+        <>
+          <li className="shell:flex">
+            <NavItem to={paths.login(next)} icon="login" label="Log in" onNavigate={onNavigate} />
+          </li>
+          <li className="shell:flex">
+            <NavItem
+              to={paths.signUp(next)}
+              icon="userPlus"
+              label="Sign up"
+              onNavigate={onNavigate}
+            />
+          </li>
+        </>
+      )}
+    </ul>
   );
 }
 
@@ -107,6 +157,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
           </ul>
         </li>
       </ul>
+      <AccountItems onNavigate={onNavigate} />
     </nav>
   );
 }

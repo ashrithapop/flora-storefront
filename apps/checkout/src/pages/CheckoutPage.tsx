@@ -1,67 +1,25 @@
 import { getProducts } from '@flora/api';
 import { formatMoney, paths, toCalendarDate } from '@flora/contracts';
 import type { Product } from '@flora/contracts';
-import { calculateCartTotal, placeOrder, useCartStore } from '@flora/store';
+import { calculateCartTotal, placeOrder, useCartStore, useSessionStore } from '@flora/store';
 import {
   Button,
   ErrorState,
+  FieldError,
+  FormError,
   Skeleton,
+  TextField,
   buttonClass,
+  fieldProps,
   useAsync,
   usePageTitle,
 } from '@flora/ui';
 import { useRef, useState } from 'react';
-import type { ComponentProps, FormEvent } from 'react';
+import type { FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { EmptyCart } from '../EmptyCart';
 import { GIFT_MESSAGE_LIMIT, readDeliveryForm } from '../deliveryForm';
-import type { FieldErrors, FieldName } from '../deliveryForm';
-
-const inputClass =
-  'chk:mt-1 chk:w-full chk:rounded-xl chk:border chk:border-muted/50 chk:bg-white chk:px-4 chk:py-2.5 chk:aria-invalid:border-blush-600';
-
-interface FieldProps {
-  name: FieldName;
-  label: string;
-  error?: string;
-}
-
-/** Props that connect a field to its error message. */
-function fieldProps(name: FieldName, error?: string) {
-  return {
-    id: name,
-    name,
-    className: inputClass,
-    'aria-invalid': error ? true : undefined,
-    'aria-describedby': error ? `${name}-error` : undefined,
-  };
-}
-
-function FieldError({ name, error }: { name: FieldName; error?: string }) {
-  if (!error) return null;
-  return (
-    <p id={`${name}-error`} className="chk:mt-1 chk:text-sm chk:text-blush-700">
-      {error}
-    </p>
-  );
-}
-
-function TextField({
-  name,
-  label,
-  error,
-  ...inputProps
-}: FieldProps & Omit<ComponentProps<'input'>, 'name'>) {
-  return (
-    <div>
-      <label htmlFor={name} className="chk:font-semibold">
-        {label}
-      </label>
-      <input {...inputProps} {...fieldProps(name, error)} />
-      <FieldError name={name} error={error} />
-    </div>
-  );
-}
+import type { FieldErrors } from '../deliveryForm';
 
 interface OrderSummaryProps {
   products: Product[];
@@ -108,6 +66,7 @@ function OrderSummary({ products }: OrderSummaryProps) {
 }
 
 interface DeliveryFormProps {
+  userId: string;
   products: Product[];
   submitting: boolean;
   onSubmittingChange: (submitting: boolean) => void;
@@ -115,6 +74,7 @@ interface DeliveryFormProps {
 }
 
 function DeliveryForm({
+  userId,
   products,
   submitting,
   onSubmittingChange,
@@ -152,7 +112,7 @@ function DeliveryForm({
         onPricesChanged();
         throw new Error('Some prices have changed. Check the new total, then try again.');
       }
-      const order = placeOrder(result.delivery, latest);
+      const order = placeOrder(result.delivery, latest, userId);
       await navigate(paths.confirmation(order.id), { replace: true });
     } catch (error) {
       setFormError(
@@ -223,11 +183,7 @@ function DeliveryForm({
       <p className="chk:rounded-xl chk:bg-blush-100 chk:p-4">
         This is a demo shop. No payment is taken and no flowers will be delivered.
       </p>
-      {formError && (
-        <p role="alert" className="chk:font-semibold chk:text-blush-700">
-          {formError}
-        </p>
-      )}
+      <FormError message={formError} />
       <Button type="submit" disabled={submitting}>
         {submitting ? 'Placing order…' : 'Place demo order'}
       </Button>
@@ -237,6 +193,7 @@ function DeliveryForm({
 
 export function CheckoutPage() {
   usePageTitle('Checkout');
+  const userId = useSessionStore((state) => state.user?.id);
   const isEmpty = useCartStore((state) => state.items.length === 0);
   const { state, reload } = useAsync('checkout-products', () => getProducts());
   const [submitting, setSubmitting] = useState(false);
@@ -245,6 +202,8 @@ export function CheckoutPage() {
 
   if (state.status === 'success' && state.data !== products) setProducts(state.data);
 
+  // RequireLogin guarantees a user here. This check is for TypeScript.
+  if (!userId) return null;
   // Placing an order empties the cart just before the confirmation page opens.
   if (isEmpty && !submitting) return <EmptyCart />;
   if (!products) {
@@ -260,6 +219,7 @@ export function CheckoutPage() {
       <h1 className="chk:font-display chk:text-4xl chk:text-leaf-900">Checkout</h1>
       <div className="chk:grid chk:items-start chk:gap-6 chk:xl:grid-cols-[1fr_22rem]">
         <DeliveryForm
+          userId={userId}
           products={products}
           submitting={submitting}
           onSubmittingChange={setSubmitting}

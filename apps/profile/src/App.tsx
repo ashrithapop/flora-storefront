@@ -2,7 +2,7 @@ import '@flora/ui/styles.css';
 import './styles.css';
 
 import { paths } from '@flora/contracts';
-import { EmptyState, buttonClass, usePageTitle } from '@flora/ui';
+import { EmptyState, RequireLogin, buttonClass, usePageTitle } from '@flora/ui';
 import { Link, NavLink, Route, Routes } from 'react-router';
 import { FavouritesPage } from './pages/FavouritesPage';
 import { OrderPage } from './pages/OrderPage';
@@ -59,15 +59,17 @@ function NotFound() {
 /** Mounted at /profile/* by the shell, which also provides the router. */
 export default function App() {
   return (
-    <div className="prof:space-y-8">
-      <ProfileNav />
-      <Routes>
-        <Route index element={<OverviewPage />} />
-        <Route path="favourites" element={<FavouritesPage />} />
-        <Route path="orders" element={<OrdersPage />} />
-        <Route path="orders/:id" element={<OrderPage />} />
-        <Route path="*" element={<NotFound />} />
-      </Routes>
-    </div>
+    <RequireLogin>
+      <div className="prof:space-y-8">
+        <ProfileNav />
+        <Routes>
+          <Route index element={<OverviewPage />} />
+          <Route path="favourites" element={<FavouritesPage />} />
+          <Route path="orders" element={<OrdersPage />} />
+          <Route path="orders/:id" element={<OrderPage />} />
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </div>
+    </RequireLogin>
   );
 }

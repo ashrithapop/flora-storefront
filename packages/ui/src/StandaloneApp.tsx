@@ -1,7 +1,20 @@
+import type { AuthUser } from '@flora/contracts';
 import type { ReactNode } from 'react';
 import { BrowserRouter, Link, Route, Routes } from 'react-router';
 import { buttonClass } from './Button.js';
 import { EmptyState } from './States.js';
+
+/**
+ * For running a protected app without the shell. Only use it when
+ * `import.meta.env.DEV` is true, so production never logs anyone in.
+ */
+export const standaloneUser: AuthUser = {
+  id: 'standalone-dev',
+  username: 'sample.customer',
+  name: 'Sample Customer',
+  email: 'customer@example.com',
+  memberSince: '2025-03-14',
+};
 
 export interface StandaloneAppProps {
   name: string;

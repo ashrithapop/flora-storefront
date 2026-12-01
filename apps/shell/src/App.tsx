@@ -5,6 +5,7 @@ import { Link, Route, Routes, useLocation, useNavigationType } from 'react-route
 import { Header } from './components/Header';
 import { MobileSidebar } from './components/MobileSidebar';
 import { RemoteBoundary } from './components/RemoteBoundary';
+import { SessionStatus } from './components/SessionStatus';
 import { Sidebar } from './components/Sidebar';
 import { useMobileMenu } from './components/useMobileMenu';
 
@@ -12,6 +13,7 @@ const HomeApp = lazy(() => import('flora_home/App'));
 const CategoriesApp = lazy(() => import('flora_categories/App'));
 const ProfileApp = lazy(() => import('flora_profile/App'));
 const CheckoutApp = lazy(() => import('flora_checkout/App'));
+const AuthApp = lazy(() => import('flora_auth/App'));
 
 function NotFound() {
   usePageTitle('Page not found');
@@ -56,6 +58,7 @@ export function App() {
       >
         Skip to main content
       </a>
+      <SessionStatus />
       <Header onOpenMenu={menu.open} />
       <MobileSidebar dialogRef={menu.dialogRef} onClose={menu.close} />
       <div className="shell:mx-auto shell:flex shell:max-w-[100rem]">
@@ -98,6 +101,14 @@ export function App() {
               element={
                 <RemoteBoundary key="checkout" name="Checkout">
                   <CheckoutApp />
+                </RemoteBoundary>
+              }
+            />
+            <Route
+              path={`${basePaths.auth}/*`}
+              element={
+                <RemoteBoundary key="auth" name="Login">
+                  <AuthApp />
                 </RemoteBoundary>
               }
             />

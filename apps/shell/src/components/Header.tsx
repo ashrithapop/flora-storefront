@@ -1,8 +1,9 @@
 import { paths } from '@flora/contracts';
-import { selectCartCount, useCartStore } from '@flora/store';
+import { selectCartCount, useCartStore, useSessionStore } from '@flora/store';
 import { Icon } from '@flora/ui';
 import type { FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
+import { useLoginNext } from './useLoginNext';
 
 const iconClass =
   'shell:relative shell:grid shell:size-11 shell:shrink-0 shell:place-items-center shell:rounded-full shell:text-leaf-900 shell:transition-colors shell:hover:bg-leaf-100';
@@ -46,12 +47,30 @@ function SearchForm() {
   );
 }
 
+function AccountLink() {
+  const user = useSessionStore((state) => state.user);
+  const next = useLoginNext();
+
+  return (
+    <Link
+      to={user ? paths.profile() : paths.login(next)}
+      aria-label={user ? `${user.name}, My Profile` : 'Log in'}
+      className="shell:flex shell:h-11 shell:min-w-11 shell:shrink-0 shell:items-center shell:justify-center shell:gap-2 shell:rounded-full shell:text-leaf-900 shell:transition-colors shell:hover:bg-leaf-100 shell:md:px-3"
+    >
+      <Icon name="user" />
+      <span className="shell:hidden shell:max-w-32 shell:truncate shell:md:inline">
+        {user ? user.name : 'Log in'}
+      </span>
+    </Link>
+  );
+}
+
 export function Header({ onOpenMenu }: { onOpenMenu: () => void }) {
   const cartCount = useCartStore(selectCartCount);
 
   return (
     <header className="shell:sticky shell:top-0 shell:z-30 shell:border-b shell:border-sand shell:bg-cream">
-      <div className="shell:mx-auto shell:flex shell:max-w-[100rem] shell:flex-wrap shell:items-center shell:gap-x-2 shell:gap-y-2 shell:px-4 shell:py-3 shell:sm:px-6 shell:md:h-18 shell:md:flex-nowrap shell:md:py-0">
+      <div className="shell:mx-auto shell:flex shell:max-w-[100rem] shell:flex-wrap shell:items-center shell:gap-y-2 shell:px-4 shell:sm:gap-x-2 shell:py-3 shell:sm:px-6 shell:md:h-18 shell:md:flex-nowrap shell:md:py-0">
         <button
           type="button"
           aria-label="Open menu"
@@ -63,18 +82,19 @@ export function Header({ onOpenMenu }: { onOpenMenu: () => void }) {
         </button>
         <Link
           to={paths.home()}
-          className="shell:mr-auto shell:flex shell:items-center shell:gap-2 shell:font-display shell:text-xl shell:whitespace-nowrap shell:text-leaf-900 shell:md:mr-0 shell:md:text-2xl"
+          className="shell:mr-auto shell:flex shell:items-center shell:gap-2 shell:font-display shell:text-lg shell:whitespace-nowrap shell:min-[24rem]:text-xl shell:text-leaf-900 shell:md:mr-0 shell:md:text-2xl"
         >
           <img
             src="/favicon.svg"
             alt=""
             width="28"
             height="28"
-            className="shell:hidden shell:min-[26rem]:block"
+            className="shell:hidden shell:min-[30rem]:block"
           />
           Petal &amp; Stem
         </Link>
         <SearchForm />
+        <AccountLink />
         <Link to={paths.favourites()} aria-label="Favourites" className={iconClass}>
           <Icon name="heart" />
         </Link>

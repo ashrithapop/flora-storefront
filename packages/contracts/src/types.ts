@@ -55,11 +55,13 @@ export interface Address {
   postcode: string;
 }
 
-export interface CustomerProfile {
+/** A logged-in customer. Never add a password or password hash to this type. */
+export interface AuthUser {
+  id: string;
+  username: string;
   name: string;
   email: string;
-  phone: string;
-  address: Address;
+  /** Local calendar date, YYYY-MM-DD. */
   memberSince: string;
 }
 

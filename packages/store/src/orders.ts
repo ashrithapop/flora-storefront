@@ -6,51 +6,12 @@ import type {
   Product,
 } from '@flora/contracts';
 import { create } from 'zustand';
-import { createJSONStorage, persist } from 'zustand/middleware';
+import { persist } from 'zustand/middleware';
 import { useCartStore } from './cart.js';
-import { isRecord, safeStorage } from './storage.js';
+import { getAccountKey, getUserId } from './session.js';
+import { createKeyedStorage, isRecord } from './storage.js';
 
-const sampleDelivery = {
-  recipient: 'Sample Customer',
-  address: { line1: '12 Garden Lane', city: 'Springfield', postcode: '12345' },
-};
-
-export const sampleOrders: Order[] = [
-  {
-    id: 'PS-SAMPLE-2',
-    placedAt: '2026-11-12T10:30:00.000Z',
-    status: 'delivered',
-    items: [
-      {
-        productId: 'meadow-bouquet',
-        name: 'Meadow Bouquet',
-        unitPriceCents: 5600,
-        quantity: 1,
-      },
-    ],
-    totalCents: 5600,
-    delivery: { ...sampleDelivery, deliveryDate: '2026-11-14' },
-  },
-  {
-    id: 'PS-SAMPLE-1',
-    placedAt: '2026-09-03T15:00:00.000Z',
-    status: 'delivered',
-    items: [
-      {
-        productId: 'sunrise-tulips',
-        name: 'Sunrise Tulips',
-        unitPriceCents: 3400,
-        quantity: 2,
-      },
-    ],
-    totalCents: 6800,
-    delivery: {
-      ...sampleDelivery,
-      deliveryDate: '2026-09-05',
-      giftMessage: 'Thank you for everything!',
-    },
-  },
-];
+const NAME = 'flora.orders';
 
 const statuses: readonly OrderStatus[] = ['processing', 'out-for-delivery', 'delivered'];
 
@@ -92,21 +53,21 @@ function isOrder(value: unknown): value is Order {
 }
 
 export interface OrdersState {
-  /** Newest first. */
+  /** Newest first. Always empty for guests. */
   orders: Order[];
 }
 
 export const useOrdersStore = create<OrdersState>()(
-  persist((): OrdersState => ({ orders: sampleOrders }), {
-    name: 'flora.orders',
+  persist((): OrdersState => ({ orders: [] }), {
+    name: NAME,
     version: 1,
-    storage: createJSONStorage(() => safeStorage),
-    merge: (persisted, current) => ({
-      ...current,
+    storage: createKeyedStorage(() => getAccountKey(NAME)),
+    // Never fall back to the current orders: they may belong to another account.
+    merge: (persisted) => ({
       orders:
         isRecord(persisted) && Array.isArray(persisted.orders)
           ? persisted.orders.filter(isOrder)
-          : current.orders,
+          : [],
     }),
   }),
 );
@@ -120,9 +81,17 @@ function createOrderId(): string {
 /**
  * Creates an order from the current cart, then clears the cart. Names and
  * prices are copied so later catalogue changes don't alter the order.
- * Throws if the cart is empty or contains a product that isn't in `products`.
+ * Throws if the cart is empty, if it contains a product that isn't in
+ * `products`, or if `userId`, who submitted the form, is no longer logged in.
  */
-export function placeOrder(delivery: DeliveryDetails, products: Product[]): Order {
+export function placeOrder(
+  delivery: DeliveryDetails,
+  products: Product[],
+  userId: string,
+): Order {
+  if (getUserId() !== userId) {
+    throw new Error('You are no longer logged in to this account. Log in and try again.');
+  }
   const cartItems = useCartStore.getState().items;
   if (cartItems.length === 0) throw new Error('Your cart is empty.');
 

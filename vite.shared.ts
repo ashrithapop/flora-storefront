@@ -14,7 +14,7 @@ const shared = {
   'react-dom': { singleton: true, requiredVersion: '^19.3.1' },
   'react-router': { singleton: true, requiredVersion: '^7.18.7' },
   zustand: { singleton: true, requiredVersion: '^5.1.0' },
-  '@flora/store': { singleton: true, requiredVersion: '^1.0.0' },
+  '@flora/store': { singleton: true, requiredVersion: '^1.1.0' },
 };
 
 const common = {

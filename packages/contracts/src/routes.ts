@@ -6,6 +6,7 @@ export const basePaths = {
   categories: '/categories',
   profile: '/profile',
   checkout: '/checkout',
+  auth: '/auth',
 } as const;
 
 export interface CategorySearch {
@@ -21,6 +22,34 @@ function withSearch(path: string, search: CategorySearch): string {
   return text ? `${path}?${text}` : path;
 }
 
+function authPath(page: string, next?: string): string {
+  const path = `${basePaths.auth}/${page}`;
+  return next ? `${path}?${new URLSearchParams({ next }).toString()}` : path;
+}
+
+/**
+ * Returns where to go after login. `next` comes from the URL, so anyone can
+ * change it: only paths on this site are allowed, and everything else becomes
+ * Home. Auth pages are rejected too, because they would redirect in a loop.
+ */
+export function safeNext(value: string | null | undefined, origin: string): string {
+  if (!value?.startsWith('/') || value.includes('\\')) return basePaths.home;
+  try {
+    const url = new URL(value, origin);
+    // "/.//example.com" has this origin, but its path becomes "//example.com",
+    // which a browser treats as another site.
+    if (url.origin !== new URL(origin).origin || url.pathname.startsWith('//')) {
+      return basePaths.home;
+    }
+    // React Router decodes paths and ignores letter case, so do the same here.
+    const path = decodeURIComponent(url.pathname).toLowerCase();
+    if (path === basePaths.auth || path.startsWith(`${basePaths.auth}/`)) return basePaths.home;
+    return `${url.pathname}${url.search}${url.hash}`;
+  } catch {
+    return basePaths.home;
+  }
+}
+
 /** Absolute paths. Use these for every link, including links between apps. */
 export const paths = {
   home: () => basePaths.home,
@@ -34,4 +63,9 @@ export const paths = {
   cart: () => `${basePaths.checkout}/cart`,
   checkout: () => basePaths.checkout,
   confirmation: (id: string) => `${basePaths.checkout}/confirmation/${encodeURIComponent(id)}`,
+  // `next` is the path to open after login.
+  login: (next?: string) => authPath('login', next),
+  signUp: (next?: string) => authPath('signup', next),
+  forgotPassword: (next?: string) => authPath('forgot-password', next),
+  resetPassword: (next?: string) => authPath('reset-password', next),
 };

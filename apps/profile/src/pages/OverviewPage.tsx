@@ -1,7 +1,6 @@
-import { getProfile } from '@flora/api';
 import { formatCalendarDate, paths } from '@flora/contracts';
-import { useFavouritesStore, useOrdersStore } from '@flora/store';
-import { ErrorState, Icon, Skeleton, useAsync, usePageTitle } from '@flora/ui';
+import { useFavouritesStore, useOrdersStore, useSessionStore } from '@flora/store';
+import { Icon, usePageTitle } from '@flora/ui';
 import type { IconName } from '@flora/ui';
 import { Link } from 'react-router';
 
@@ -33,26 +32,26 @@ function SectionLink({ to, icon, title, text }: SectionLinkProps) {
 
 export function OverviewPage() {
   usePageTitle('My Profile');
+  const user = useSessionStore((state) => state.user);
   const favouriteCount = useFavouritesStore((state) => state.productIds.length);
   const orderCount = useOrdersStore((state) => state.orders.length);
-  const { state, reload } = useAsync('profile', getProfile);
 
-  if (state.status === 'loading') return <Skeleton label="Loading your profile…" />;
-  if (state.status === 'error') return <ErrorState onRetry={reload} />;
+  // RequireLogin guarantees a user here. This check is for TypeScript.
+  if (!user) return null;
 
-  const { name, email, phone, address, memberSince } = state.data;
   const details = [
-    { label: 'Email', value: email },
-    { label: 'Phone', value: phone },
-    { label: 'Address', value: `${address.line1}, ${address.city}, ${address.postcode}` },
-    { label: 'Member since', value: formatCalendarDate(memberSince) },
+    { label: 'Username', value: user.username },
+    { label: 'Email', value: user.email },
+    { label: 'Member since', value: formatCalendarDate(user.memberSince) },
   ];
 
   return (
     <div className="prof:space-y-6">
       <h1 className="prof:font-display prof:text-4xl prof:text-leaf-900">My Profile</h1>
       <section className="prof:rounded-card prof:bg-leaf-100 prof:p-6 prof:sm:p-8">
-        <h2 className="prof:font-display prof:text-2xl prof:text-leaf-900">{name}</h2>
+        <h2 className="prof:font-display prof:text-2xl prof:wrap-anywhere prof:text-leaf-900">
+          {user.name}
+        </h2>
         <dl className="prof:mt-5 prof:grid prof:gap-5 prof:sm:grid-cols-2">
           {details.map(({ label, value }) => (
             <div key={label}>

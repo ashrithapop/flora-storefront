@@ -2,7 +2,7 @@
 
 A flower shop frontend built from microfrontends (MFEs) with React, TypeScript, Tailwind CSS, Vite and Module Federation.
 
-It uses sample data. There is no backend, login or real payment.
+It uses sample data and demo accounts saved in the browser. There is no backend, real account security or real payment.
 
 ## Run it
 
@@ -13,30 +13,30 @@ npm install
 npm run dev
 ```
 
-Open <http://localhost:3000>. Ports 3000–3004 must be free. Press Ctrl+C to stop all the apps.
+Open <http://localhost:3000>. Ports 3000–3005 must be free. Press Ctrl+C to stop all the apps.
 
 | Command | What it does |
 |---|---|
-| `npm run dev` | Builds the shared packages and starts all five apps |
-| `npm run dev:home` | Starts one app on its own (also `shell`, `categories`, `profile` and `checkout`) |
+| `npm run dev` | Builds the shared packages and starts all six apps |
+| `npm run dev:home` | Starts one app on its own (also `shell`, `categories`, `profile`, `checkout` and `auth`) |
 | `npm run build` | Builds everything for production |
 | `npm run build:home` | Builds one app and the shared packages (same app names as above) |
 | `npm run preview` | Serves the production builds. Run `npm run build` first. |
 | `npm run typecheck` | Type-checks the whole workspace |
-| `npm test` | Runs the store tests |
+| `npm test` | Runs the link, account and store tests |
 
 `npm run dev` doesn't watch the shared packages. After changing anything in `packages/`, run `npm run build:packages`, then restart the dev servers.
 
 ## Architecture
 
 ```
-                 shell :3000
-      header, sidebar, router, error handling
-       |           |            |           |
-     home     categories     profile     checkout
-     :3001       :3002        :3003        :3004
-       |           |            |           |
-       +------ shared @flora/* packages ----+
+                       shell :3000
+            header, sidebar, router, error handling
+       |           |            |           |          |
+     home     categories     profile     checkout     auth
+     :3001       :3002        :3003        :3004      :3005
+       |           |            |           |          |
+       +------------ shared @flora/* packages ---------+
 ```
 
 | App | Paths | Owns |
@@ -46,13 +46,24 @@ Open <http://localhost:3000>. Ports 3000–3004 must be free. Press Ctrl+C to st
 | `categories` | `/categories/*` | Categories, search results, filters and product details |
 | `profile` | `/profile/*` | Profile, Favourites and My Orders |
 | `checkout` | `/checkout/*` | Cart, checkout and confirmation |
+| `auth` | `/auth/*` | Login, sign-up, forgot password and reset password |
 
 | Package | Contains |
 |---|---|
-| `@flora/contracts` | Shared types, link paths, and money and date formatting |
-| `@flora/api` | The mock catalogue and profile API |
-| `@flora/store` | Cart, favourites and orders, saved in `localStorage` |
-| `@flora/ui` | Shared components, illustrations, hooks and design tokens |
+| `@flora/contracts` | Shared types, link paths, `safeNext`, and money and date formatting |
+| `@flora/api` | The mock catalogue and demo account APIs |
+| `@flora/store` | The login session, cart, favourites and orders, saved in `localStorage` |
+| `@flora/ui` | Shared components, form fields, `RequireLogin`, illustrations, hooks and design tokens |
+
+### Login
+
+- Guests can browse and use the cart. They must log in to open My Profile, save a favourite or check out.
+- Wrap any page that needs login in `RequireLogin` from `@flora/ui`. It sends guests to `/auth/login?next=<page>`, then returns them after login. This only controls what the page shows. A real server must check access to its data.
+- `next` comes from the URL, so always read it with `safeNext`. It prevents redirects to other sites.
+- Change the session only with `startSession` and `endSession` from `@flora/store`. Login adds the guest cart to the account's cart, up to 20 of each item. Logout keeps the account's data saved for next time.
+- Each account has its own saved data, such as `flora.cart.<userId>`. Guests have only `flora.cart`. Favourites and orders from before accounts were added aren't shown, because they don't belong to an account.
+- If you add another store with account data, use `createKeyedStorage`, make its `merge` fall back to fixed defaults, and add it to `loadAccountData` in `packages/store/src/auth.ts`. **Never clear a store with `setState` when the account changes.** That could save empty data over the new account's data.
+- **These accounts are only for demos.** Passwords are saved as salted PBKDF2 hashes, but anyone using the browser can read or change the saved data. Reset codes appear on screen because there's no email service. Accounts need HTTPS or localhost.
 
 ### Rules to follow
 
@@ -69,9 +80,9 @@ If a remote fails, `RemoteBoundary` shows an error in the page area, and the res
 
 Each app's CSS is built separately. Without prefixes, one app's `.hidden` could override another app's `md:flex`. Each app therefore has its own prefix, which goes **before** any variant:
 
-| shell | home | categories | profile | checkout | `@flora/ui` |
-|---|---|---|---|---|---|
-| `shell:` | `home:` | `cat:` | `prof:` | `chk:` | `ui:` |
+| shell | home | categories | profile | checkout | auth | `@flora/ui` |
+|---|---|---|---|---|---|---|
+| `shell:` | `home:` | `cat:` | `prof:` | `chk:` | `auth:` | `ui:` |
 
 ```tsx
 <div className="home:grid home:md:grid-cols-2" />
@@ -85,7 +96,9 @@ Each app's CSS is built separately. Without prefixes, one app's `.hidden` could 
 
 Each remote also runs without the shell. Open it at its usual path, such as <http://localhost:3003/profile/orders>. Links to other apps show a short notice.
 
-Browsers store data separately for each port, so a standalone app doesn't share its cart, favourites or orders with the shell.
+Browsers store data separately for each port, so a standalone app doesn't share its login, cart, favourites or orders with the shell.
+
+In development, standalone Profile and Checkout use a sample customer, and standalone Auth logs out on each refresh so its pages stay available. Production builds don't do either, so protected standalone pages show the notice instead.
 
 ## Add a microfrontend
 
@@ -97,7 +110,13 @@ Browsers store data separately for each port, so a standalone app doesn't share 
 
 ## Connect a real backend
 
-Replace the function bodies in `packages/api/src/index.ts` and keep their signatures the same. The pages already handle loading and errors.
+For the catalogue, replace the function bodies in `packages/api/src/index.ts` and keep their signatures the same. The pages already handle loading and errors.
+
+For accounts, replace all of `packages/api/src/auth.ts`:
+
+- Hash passwords and limit login and reset attempts on the server. Use secure, `HttpOnly` cookies for sessions, with CSRF protection.
+- Check the session with the server when the app loads. Don't trust the user saved in `flora.session`. On logout, end the session on the server too.
+- Email the reset code and never return it to the browser. Remove `demoCode` and the code shown on the forgot password page. After a reset, end the account's other sessions.
 
 Cart, favourites and orders are stored in the browser by `@flora/store`. Moving them to a server means changing the store too. The server must also check prices and create the orders, because customers can change anything stored in their browser.
 

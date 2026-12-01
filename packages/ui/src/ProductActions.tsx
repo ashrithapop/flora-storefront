@@ -1,12 +1,23 @@
+import { paths } from '@flora/contracts';
 import type { Product } from '@flora/contracts';
-import { MAX_QUANTITY, useCartStore, useFavouritesStore } from '@flora/store';
+import {
+  MAX_QUANTITY,
+  useCartStore,
+  useFavouritesStore,
+  useSessionStore,
+} from '@flora/store';
 import { useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router';
 import { Button } from './Button.js';
 import { Icon } from './Icon.js';
 
 type ProductName = Pick<Product, 'id' | 'name'>;
 
+/** Guests go to the login page, then come back and select the heart again. */
 export function FavouriteButton({ product }: { product: ProductName }) {
+  const isLoggedIn = useSessionStore((state) => state.user !== null);
+  const navigate = useNavigate();
+  const { pathname, search } = useLocation();
   const isFavourite = useFavouritesStore((state) => state.productIds.includes(product.id));
   const toggle = useFavouritesStore((state) => state.toggle);
 
@@ -15,7 +26,10 @@ export function FavouriteButton({ product }: { product: ProductName }) {
       type="button"
       aria-pressed={isFavourite}
       aria-label={`Favourite ${product.name}`}
-      onClick={() => toggle(product.id)}
+      onClick={() => {
+        if (isLoggedIn) toggle(product.id);
+        else void navigate(paths.login(`${pathname}${search}`));
+      }}
       className="ui:grid ui:size-11 ui:shrink-0 ui:place-items-center ui:rounded-full ui:bg-white ui:text-blush-600 ui:shadow-card ui:transition-colors ui:hover:bg-blush-100"
     >
       <Icon name="heart" filled={isFavourite} />

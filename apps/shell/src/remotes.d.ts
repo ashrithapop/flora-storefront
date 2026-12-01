@@ -19,3 +19,8 @@ declare module 'flora_checkout/App' {
   const App: import('react').ComponentType;
   export default App;
 }
+
+declare module 'flora_auth/App' {
+  const App: import('react').ComponentType;
+  export default App;
+}
