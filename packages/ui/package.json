@@ -1,0 +1,31 @@
+{
+  "name": "@flora/ui",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./theme.css": "./theme.css",
+    "./styles.css": "./dist/styles.css",
+    "./base.css": "./dist/base.css"
+  },
+  "scripts": {
+    "build:css": "tailwindcss -i src/styles.css -o dist/styles.css && tailwindcss -i src/base.css -o dist/base.css",
+    "build": "tsc -p tsconfig.json && npm run build:css",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@flora/contracts": "1.0.0",
+    "@flora/store": "1.0.0"
+  },
+  "peerDependencies": {
+    "react": "19.3.1",
+    "react-router": "7.18.7"
+  }
+}

@@ -1,0 +1,35 @@
+/*
+ * Page-wide reset. Only the shell and standalone entries load this file.
+ * An exposed App must never import it.
+ */
+@layer theme, base, components, utilities;
+@import 'tailwindcss/preflight.css' layer(base);
+
+@layer base {
+  body {
+    background: #fffaf3;
+    color: #24302a;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  }
+
+  button:not(:disabled),
+  select {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 3px solid #2f5d43;
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      scroll-behavior: auto !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

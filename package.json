@@ -1,0 +1,50 @@
+{
+  "name": "flora-storefront",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "workspaces": [
+    "packages/contracts",
+    "packages/api",
+    "packages/store",
+    "packages/ui",
+    "apps/*"
+  ],
+  "scripts": {
+    "build:packages": "npm run build -w @flora/contracts -w @flora/api -w @flora/store -w @flora/ui",
+    "build:apps": "npm run build -w @flora/home -w @flora/categories -w @flora/profile -w @flora/checkout -w @flora/shell",
+    "build": "npm run build:packages && npm run build:apps",
+    "build:shell": "npm run build:packages && npm run build -w @flora/shell",
+    "build:home": "npm run build:packages && npm run build -w @flora/home",
+    "build:categories": "npm run build:packages && npm run build -w @flora/categories",
+    "build:profile": "npm run build:packages && npm run build -w @flora/profile",
+    "build:checkout": "npm run build:packages && npm run build -w @flora/checkout",
+    "dev": "npm run build:packages && concurrently -n home,categories,profile,checkout,shell \"npm run dev -w @flora/home\" \"npm run dev -w @flora/categories\" \"npm run dev -w @flora/profile\" \"npm run dev -w @flora/checkout\" \"npm run dev -w @flora/shell\"",
+    "dev:shell": "npm run build:packages && npm run dev -w @flora/shell",
+    "dev:home": "npm run build:packages && npm run dev -w @flora/home",
+    "dev:categories": "npm run build:packages && npm run dev -w @flora/categories",
+    "dev:profile": "npm run build:packages && npm run dev -w @flora/profile",
+    "dev:checkout": "npm run build:packages && npm run dev -w @flora/checkout",
+    "preview": "concurrently -n home,categories,profile,checkout,shell \"npm run preview -w @flora/home\" \"npm run preview -w @flora/categories\" \"npm run preview -w @flora/profile\" \"npm run preview -w @flora/checkout\" \"npm run preview -w @flora/shell\"",
+    "typecheck": "npm run build:packages && npm run typecheck --workspaces --if-present",
+    "test": "npm run build:packages && npm run test --workspaces --if-present"
+  },
+  "devDependencies": {
+    "@module-federation/vite": "1.25.1",
+    "@tailwindcss/cli": "4.3.5",
+    "@tailwindcss/vite": "4.3.5",
+    "@types/node": "26.6.11",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.0",
+    "concurrently": "10.0.7",
+    "jsdom": "31.0.1",
+    "tailwindcss": "4.3.5",
+    "typescript": "7.0.2",
+    "vite": "8.4.0",
+    "vitest": "5.1.2"
+  }
+}

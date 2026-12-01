@@ -1,0 +1,19 @@
+/* Design tokens shared by every app. Each app's Tailwind prefix is added to them at build time. */
+@theme {
+  --color-cream: #fffaf3;
+  --color-sand: #eadfce;
+  --color-blush-100: #fbe6eb;
+  --color-blush-600: #b03a5b;
+  --color-blush-700: #8f2b48;
+  --color-leaf-100: #e3eee2;
+  --color-leaf-700: #2f5d43;
+  --color-leaf-900: #1d3b2b;
+  --color-ink: #24302a;
+  --color-muted: #5c685f;
+
+  --font-display: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+  --font-body: 'Segoe UI', system-ui, -apple-system, sans-serif;
+
+  --radius-card: 1.25rem;
+  --shadow-card: 0 1px 2px rgb(36 48 42 / 0.06), 0 8px 24px rgb(36 48 42 / 0.07);
+}
