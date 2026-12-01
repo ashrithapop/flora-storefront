@@ -95,3 +95,9 @@ Read `packages/store/src/{storage,session,auth}.ts` together before changing any
 
 - Only run commands the task needs. Skip optional diagnostics, and combine checks where possible.
 - Keep `README.md` and this file up to date when commands, ports, apps or the rules above change.
+- Write test cases for every newley created file
+- Modify test cases for modified code 
+
+## Commiting teh code 
+- Make sure to run all the testcases and lint commands before commiting the  the code 
+- Make sure each test case runs and success before commiting the code
