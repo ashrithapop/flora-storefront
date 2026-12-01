@@ -23,7 +23,8 @@ Open <http://localhost:3000>. Ports 3000–3005 must be free. Press Ctrl+C to st
 | `npm run build:home` | Builds one app and the shared packages (same app names as above) |
 | `npm run preview` | Serves the production builds. Run `npm run build` first. |
 | `npm run typecheck` | Type-checks the whole workspace |
-| `npm test` | Runs the link, account and store tests |
+| `npm test` | Runs all the tests: Vitest for the packages and Jest for the apps |
+| `npx jest -c apps/auth/jest.config.cjs` | Runs one app's tests. Run `npm run build:packages` first if you changed a package. |
 
 `npm run dev` doesn't watch the shared packages. After changing anything in `packages/`, run `npm run build:packages`, then restart the dev servers.
 
@@ -100,13 +101,20 @@ Browsers store data separately for each port, so a standalone app doesn't share 
 
 In development, standalone Profile and Checkout use a sample customer, and standalone Auth logs out on each refresh so its pages stay available. Production builds don't do either, so protected standalone pages show the notice instead.
 
+## Tests
+
+Each app has a `test/` folder with the same layout as its `src/` folder. For example, `apps/auth/test/pages/LoginPage.test.tsx` tests `apps/auth/src/pages/LoginPage.tsx`. The apps share the Jest settings in `jest.shared.cjs` and the test helpers in `jest/`. Package tests use Vitest and sit next to the code they test. `packages/ui` doesn't have its own tests yet.
+
+Jest uses a simulated browser and replaces the other apps with mocks. It can't check Module Federation, real styles or layout, so check those in a real browser too.
+
 ## Add a microfrontend
 
 1. Copy a remote that has nested routes, such as `apps/profile`. Change its package name, page title, standalone name and base path, and the `name` and port in `vite.config.ts`. Update `.env.example` to match.
 2. Choose a new Tailwind prefix using only lowercase letters. Update both imports in `styles.css` and all the class names.
 3. Add its base path and links to `packages/contracts/src/routes.ts`.
 4. In the shell, add the remote to `vite.config.ts`, `.env.example` and `src/remotes.d.ts`. Then add a lazy import and a route in `src/App.tsx`, with a `RemoteBoundary` that has its own `key`. Add a link to `Sidebar.tsx` if it needs a tab.
-5. Add the app to the scripts in the root `package.json`, then run `npm install`.
+5. Update the copied tests in `test/` to match the new app. Add a mock for the new remote in `apps/shell/test/App.test.tsx`, and test its route there.
+6. Add the app to the scripts in the root `package.json`, then run `npm install`.
 
 ## Connect a real backend
 

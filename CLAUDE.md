@@ -16,17 +16,22 @@ npm run build:auth       # one app and the shared packages (same app names)
 npm run build:packages   # shared packages only
 npm run preview          # serve the production builds; run `npm run build` first
 npm run typecheck
-npm test                 # all Vitest tests (contracts, api and store)
+npm test                 # all tests: Vitest in contracts, api and store; Jest in every app
 
-# One package, one file, or one test by name
+# Packages (Vitest): one package, one file, or one test by name
 npx vitest run --root packages/store
 npx vitest run --root packages/api src/auth.test.ts
 npx vitest run --root packages/store -t "is added only once"
+
+# Apps (Jest): one app, one file, or one test by name
+npx jest -c apps/auth/jest.config.cjs
+npx jest -c apps/auth/jest.config.cjs LoginPage
+npx jest -c apps/auth/jest.config.cjs -t "requires both fields"
 ```
 
-- **Apps and other packages import each package's built `dist/`, not its source.** Nothing watches `packages/`. After changing a package, run `npm run build:packages` and restart the dev servers. The root `dev`, `build`, `typecheck` and `test` scripts build the packages first. Running `vitest` directly doesn't, so rebuild any *other* package you changed before using it.
+- **Apps and other packages import each package's built `dist/`, not its source.** Nothing watches `packages/`. After changing a package, run `npm run build:packages` and restart the dev servers. The root `dev`, `build`, `typecheck` and `test` scripts build the packages first. Running `vitest` or `jest` directly doesn't. Before using `vitest`, rebuild any *other* package you changed. Before using `jest`, rebuild every package you changed.
 - `dev` and `preview` use the same fixed ports (3000–3005, `strictPort`), so they can't run at the same time. If a port is busy, the user may be running the shop. Don't stop their servers.
-- The tests cover logic only. Check UI changes in a browser on port 3000. A remote's own port has no shell and separate `localStorage`.
+- Jest uses a simulated browser (jsdom), without Module Federation, real CSS or layout. Check UI changes in a real browser on port 3000. A remote's own port has no shell and separate `localStorage`.
 
 ## Architecture
 
@@ -95,9 +100,26 @@ Read `packages/store/src/{storage,session,auth}.ts` together before changing any
 
 - Only run commands the task needs. Skip optional diagnostics, and combine checks where possible.
 - Keep `README.md` and this file up to date when commands, ports, apps or the rules above change.
-- Write test cases for every newley created file
-- Modify test cases for modified code 
 
-## Commiting teh code 
-- Make sure to run all the testcases and lint commands before commiting the  the code 
-- Make sure each test case runs and success before commiting the code
+## Testing
+
+- Write tests for every new file, except files with no behaviour to test, such as config, styles, types and files that only re-export code.
+  - **Apps use Jest.** Put tests in the app's `test/` folder, with the same layout as `src/`. For example, `src/pages/LoginPage.tsx` is tested in `test/pages/LoginPage.test.tsx`.
+  - **Packages use Vitest.** Put tests next to the file as `<name>.test.ts`.
+- When you change code, update its tests to match. Add tests if the changed behaviour doesn't have any. Never remove, skip or weaken a test just to make it pass.
+- `jest.shared.cjs` and `jest/` hold the Jest setup for all apps. Each app's `jest.config.cjs` only loads the shared settings. Babel compiles the code without checking types, so `npm run typecheck` checks each app's `test/` folder too.
+- In app tests, use the helpers in `jest/utils.tsx`:
+  - `renderAt` renders a component in a router. Check navigation with `currentUrl`.
+  - `runBootstrap` tests `bootstrap.tsx`. `testUser`, `makeProduct` and `makeOrder` provide test data.
+- Mock `@flora/api`, but use the real `@flora/store`. The stores and browser storage are reset before each test.
+- `resetMocks` removes what every `jest.fn()` does before each test. Set it again in the test or in `beforeEach`. In `jest.mock` factories, use plain functions for components.
+- Mock remotes such as `flora_home/App` with `{ virtual: true }`, because they aren't installed packages.
+- `packages/ui` has no tests yet, and `npm test` skips any workspace without a `test` script. Before adding its first test:
+  - Add a `vitest.config.ts` that uses jsdom, and a `"test": "vitest run"` script. Use `packages/store` as an example. React Testing Library is already installed.
+  - Add a `tsconfig.build.json` that excludes both `.test.ts` and `.test.tsx` files, and use it in the `build` script. Otherwise, the tests are built into `dist/`.
+
+## Committing code
+
+- Before every commit, run `npm run typecheck` and `npm test`. Both must pass, with no tests skipped to get there.
+- There's no linter yet. Once one is added, put its command under **Commands** and run it before every commit too. Until then, don't report linting as passed.
+- If a check fails or can't run, don't commit. Fix the problem, or tell the user what went wrong.
